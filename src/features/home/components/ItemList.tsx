@@ -1,43 +1,40 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import type { Post } from '../types/post';
+import type { Post } from '../api/postsApi';
 
+/** Props for {@link ItemList}. */
 export interface ItemListProps {
-  /** Posts to display in the list. */
   items: Post[];
 }
 
-/**
- * Renders fetched posts in a scrollable list.
- */
+/** Scrollable list of fetched posts. */
 export function ItemList({ items }: ItemListProps) {
+  if (items.length === 0) {
+    return (
+      <View style={styles.emptyHost}>
+        <Text style={styles.empty}>No data yet. Tap Fetch Data.</Text>
+      </View>
+    );
+  }
+
   return (
     <FlatList
       data={items}
       keyExtractor={(item) => String(item.id)}
-      renderItem={({ item }) => <PostRow item={item} />}
       contentContainerStyle={styles.list}
-      ListEmptyComponent={<Text style={styles.empty}>No data yet. Tap Fetch Data.</Text>}
+      renderItem={({ item }) => (
+        <View style={styles.row}>
+          <Text style={styles.title}>{item.title}</Text>
+          <Text style={styles.body} numberOfLines={2}>
+            {item.body}
+          </Text>
+        </View>
+      )}
     />
   );
 }
 
-function PostRow({ item }: { item: Post }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.title}>{item.title}</Text>
-      <Text style={styles.body} numberOfLines={2}>
-        {item.body}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  list: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-    flexGrow: 1,
-  },
+  list: { paddingHorizontal: 16, paddingBottom: 24 },
   row: {
     backgroundColor: '#F8FAFC',
     borderRadius: 10,
@@ -46,21 +43,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-    marginBottom: 6,
-  },
-  body: {
-    fontSize: 13,
-    color: '#475569',
-    lineHeight: 18,
-  },
-  empty: {
-    textAlign: 'center',
-    color: '#94A3B8',
-    marginTop: 32,
-    fontSize: 15,
-  },
+  title: { fontSize: 15, fontWeight: '700', color: '#0F172A', marginBottom: 6 },
+  body: { fontSize: 13, color: '#475569', lineHeight: 18 },
+  emptyHost: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 32 },
+  empty: { color: '#94A3B8', fontSize: 15 },
 });

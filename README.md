@@ -5,18 +5,23 @@ A React Native demo app built with Expo and TypeScript. It fetches posts from a 
 ## Features
 
 - **Fetch Data** button loads posts from [JSONPlaceholder](https://jsonplaceholder.typicode.com)
-- **Animated counter** — color, size, and shape transition smoothly on each press
+- **Animated counter** — color, size, and shape transition smoothly on each press (Reanimated)
 - **Redux Toolkit + RTK Query** for state and API calls
 - **Persistence** via redux-persist and AsyncStorage
+- **Clear All Data** resets counter, list, and pagination
+- **Pagination** — each fetch appends the next page of posts
+
+## For interviewers / reviewers
+
+**Run the app:** see **[SETUP.md](./SETUP.md)** — step-by-step for iOS (phone + simulator) and Android (phone + emulator), troubleshooting, and what to demo.
+
+**Review the code:** clone this repo; architecture and file layout are documented below.
 
 ## Prerequisites
 
 - Node.js 18+
-- npm or yarn
-- One of:
-  - [Expo Go](https://expo.dev/go) on a physical device, or
-  - Xcode (iOS Simulator), or
-  - Android Studio (Android emulator)
+- npm
+- [Expo Go](https://expo.dev/go) on a phone, or Xcode (iOS sim) / Android Studio (Android emu) on a computer
 
 ## Getting started
 
@@ -24,73 +29,56 @@ A React Native demo app built with Expo and TypeScript. It fetches posts from a 
 git clone <repo-url>
 cd deejungle-assignment
 npm install
-npx expo start
+npm start
 ```
 
-Then:
+Then scan the QR code with Expo Go, or press **i** (iOS sim) / **a** (Android emu). Full platform instructions: **[SETUP.md](./SETUP.md)**.
 
-- Press **i** for iOS Simulator
-- Press **a** for Android emulator
-- Scan the QR code with Expo Go on your phone
+This project targets **Expo SDK 54**. If Expo Go reports incompatibility:
+
+```bash
+npx expo start --go --clear
+```
 
 ## Scripts
 
 | Command | Description |
 |---------|-------------|
-| `npm start` | Start the Expo dev server |
+| `npm start` | Start the Expo dev server (Expo Go mode) |
 | `npm run ios` | Open on iOS simulator |
 | `npm run android` | Open on Android emulator |
-| `npm run web` | Open in the browser |
 
 ## Project structure
 
 ```
 src/
 ├── app/
-│   ├── store.ts       # Redux store, persist config, RTK Query middleware
-│   ├── hooks.ts       # Typed useAppDispatch / useAppSelector
+│   ├── store.ts       # Redux store, persist config, typed hooks
 │   └── provider.tsx   # Redux Provider + PersistGate
 └── features/
     └── home/
-        ├── api/           # RTK Query endpoints (postsApi)
-        ├── slice/         # Client state (pressCount, lastPosts)
-        ├── components/    # AnimatedCounter, FetchButton, ItemList
-        ├── screens/       # HomeScreen
-        └── types/         # Post interface
+        ├── api/postsApi.ts           # RTK Query endpoints
+        ├── slice/homeSlice.ts        # pressCount, lastPosts, nextPage
+        ├── components/
+        │   ├── AnimatedCounter.tsx   # Reanimated counter
+        │   └── ItemList.tsx          # FlatList of posts
+        └── screens/HomeScreen.tsx    # Main screen
 ```
 
 ## Architecture
-
-### Data flow
 
 ```
 Fetch Data tap
   → incrementPressCount (homeSlice)
   → lazy getPosts query (RTK Query)
-  → on success: lastPosts updated via matchFulfilled
+  → on success: lastPosts appended via matchFulfilled
   → redux-persist writes home slice to AsyncStorage
   → UI re-renders (counter + FlatList)
 ```
 
-### Why RTK Query?
-
-Server state — fetching, loading, errors, and cache — lives in `postsApi`. Components use generated hooks (`useLazyGetPostsQuery`) instead of hand-written fetch logic.
-
-### Why homeSlice?
-
-Client state (press counter and last-known post list) is separate from the API layer. The counter increments on every button press, even when a fetch fails.
-
-### Why persist only `home`?
-
-redux-persist whitelists the `home` reducer. RTK Query’s normalized cache is left ephemeral to avoid serializing complex internal state to AsyncStorage.
-
-### Why feature folders?
-
-Each feature owns its API, slice, UI, and types. Adding a new screen means adding `src/features/<name>/` without touching unrelated code.
-
 ### Tech stack
 
-- Expo, React Native, TypeScript
+- Expo SDK 54, React Native 0.81, TypeScript
 - Redux Toolkit, RTK Query, redux-persist
 - react-native-reanimated, AsyncStorage
 
@@ -102,8 +90,6 @@ Each feature owns its API, slice, UI, and types. Adding a new screen means addin
 
 ## Git workflow (manual Gitflow)
 
-No git-flow CLI is required. Branches are created with plain git:
-
 | Branch | Purpose |
 |--------|---------|
 | `main` | Production-ready releases |
@@ -112,26 +98,3 @@ No git-flow CLI is required. Branches are created with plain git:
 | `bugfix/*` | Non-urgent fixes off `develop` |
 | `hotfix/*` | Urgent fixes off `main` |
 | `release/*` | Release preparation |
-
-### Example: start a feature
-
-```bash
-git checkout develop
-git checkout -b feature/my-feature
-# ... work and commit ...
-git checkout develop
-git merge feature/my-feature
-```
-
-### Example: release
-
-```bash
-git checkout develop
-git checkout -b release/1.0.0
-# ... final fixes ...
-git checkout main
-git merge release/1.0.0
-git tag v1.0.0
-git checkout develop
-git merge release/1.0.0
-```

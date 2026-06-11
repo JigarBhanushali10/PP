@@ -1,24 +1,33 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { Post } from '../types/post';
+
+/** A post resource from the JSONPlaceholder API. */
+export interface Post {
+  id: number;
+  userId: number;
+  title: string;
+  body: string;
+}
+
+/** Arguments for a paginated posts request. */
+export interface GetPostsArgs {
+  page: number;
+  limit?: number;
+}
 
 /**
  * RTK Query API for JSONPlaceholder posts.
+ * Successful responses are appended into `home.lastPosts` via homeSlice.
  */
 export const postsApi = createApi({
   reducerPath: 'postsApi',
   baseQuery: fetchBaseQuery({
     baseUrl: 'https://jsonplaceholder.typicode.com',
   }),
-  tagTypes: ['Post'],
   endpoints: (builder) => ({
-    /**
-     * Fetches a limited list of posts for the home screen.
-     */
-    getPosts: builder.query<Post[], void>({
-      query: () => '/posts?_limit=10',
-      providesTags: ['Post'],
+    getPosts: builder.query<Post[], GetPostsArgs>({
+      query: ({ page, limit = 10 }) => `/posts?_page=${page}&_limit=${limit}`,
     }),
   }),
 });
 
-export const { useGetPostsQuery, useLazyGetPostsQuery } = postsApi;
+export const { useLazyGetPostsQuery } = postsApi;

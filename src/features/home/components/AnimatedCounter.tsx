@@ -9,54 +9,65 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+/** Props for {@link AnimatedCounter}. */
 export interface AnimatedCounterProps {
-  /** Current number of fetch button presses. */
+  /** Current number of fetch button presses. Drives color, size, and shape animations. */
   count: number;
 }
 
-const MAX_SCALE_COUNT = 10;
-const BASE_FONT_SIZE = 48;
-const BASE_SIZE = 120;
+/** Visual cap used for interpolation — growth slows but counter still shows true count. */
+const VISUAL_CAP = 15;
+const BASE_FONT_SIZE = 44;
+const BASE_SIZE = 110;
 
 /**
- * Prominent animated counter that transitions color, size, and shape as the count grows.
+ * Prominent animated counter that transitions color, font size, border radius, and scale
+ * as the fetch count increases.
  */
 export function AnimatedCounter({ count }: AnimatedCounterProps) {
-  const scale = useSharedValue(1);
+  const popScale = useSharedValue(1);
   const progress = useSharedValue(count);
 
   useEffect(() => {
-    progress.value = withTiming(Math.min(count, MAX_SCALE_COUNT), { duration: 400 });
-    scale.value = withSpring(1.15, { damping: 8 }, () => {
-      scale.value = withSpring(1, { damping: 10 });
+    progress.value = withTiming(count, { duration: 500 });
+    popScale.value = withSpring(1.2, { damping: 6, stiffness: 200 }, () => {
+      popScale.value = withSpring(1, { damping: 8, stiffness: 180 });
     });
-  }, [count, progress, scale]);
+  }, [count, progress, popScale]);
 
   const containerStyle = useAnimatedStyle(() => {
-    const t = progress.value / MAX_SCALE_COUNT;
-    const borderRadius = interpolate(progress.value, [0, MAX_SCALE_COUNT], [BASE_SIZE / 2, 16]);
+    const visual = Math.min(progress.value, VISUAL_CAP);
+    const t = visual / VISUAL_CAP;
+
+    const size = interpolate(visual, [0, VISUAL_CAP], [BASE_SIZE, BASE_SIZE + 36]);
+    const borderRadius = interpolate(visual, [0, VISUAL_CAP], [size / 2, 14]);
     const backgroundColor = interpolateColor(
       t,
-      [0, 0.33, 0.66, 1],
-      ['#3B82F6', '#8B5CF6', '#F97316', '#EF4444'],
+      [0, 0.25, 0.5, 0.75, 1],
+      ['#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#DC2626'],
     );
+    const borderWidth = interpolate(visual, [0, VISUAL_CAP], [0, 4]);
 
     return {
-      width: BASE_SIZE + t * 20,
-      height: BASE_SIZE + t * 20,
+      width: size,
+      height: size,
       borderRadius,
       backgroundColor,
-      transform: [{ scale: scale.value }],
+      borderWidth,
+      borderColor: '#FFFFFF',
+      transform: [{ scale: popScale.value }],
     };
   });
 
-  const textStyle = useAnimatedStyle(() => ({
-    fontSize: interpolate(
-      progress.value,
-      [0, MAX_SCALE_COUNT],
-      [BASE_FONT_SIZE, BASE_FONT_SIZE + 24],
-    ),
-  }));
+  const textStyle = useAnimatedStyle(() => {
+    const visual = Math.min(progress.value, VISUAL_CAP);
+    const t = visual / VISUAL_CAP;
+
+    return {
+      fontSize: interpolate(visual, [0, VISUAL_CAP], [BASE_FONT_SIZE, BASE_FONT_SIZE + 28]),
+      color: interpolateColor(t, [0, 0.5, 1], ['#FFFFFF', '#FEF3C7', '#FFFFFF']),
+    };
+  });
 
   return (
     <View style={styles.wrapper}>
@@ -68,10 +79,11 @@ export function AnimatedCounter({ count }: AnimatedCounterProps) {
   );
 }
 
+/** Local styles for the animated counter layout. */
 const styles = StyleSheet.create({
   wrapper: {
     alignItems: 'center',
-    marginVertical: 24,
+    marginVertical: 20,
   },
   label: {
     fontSize: 16,
@@ -86,7 +98,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   count: {
-    color: '#FFFFFF',
     fontWeight: '800',
   },
 });
